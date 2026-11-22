@@ -15,6 +15,12 @@ The required workflow is `.github/workflows/security.yml`:
 - **Dependency audit:** checks the pinned runtime requirements for known published
   vulnerabilities. Tool/network errors fail the job rather than pretending success.
 
+The separate `.github/workflows/codeql.yml` workflow performs SAST with GitHub
+CodeQL and the `security-extended` Python query suite. GitHub publishes detailed
+findings and source locations in code scanning. The `CodeQL SAST / Analyze Python`
+workflow and job result is also exposed through the Actions API, so Secure Workspace
+can include it in the completion gate of a task linked to the pull request.
+
 JUnit and JSON reports are retained as workflow artifacts for seven days. Actions
 are pinned to full commits, have read-only repository permissions, do not persist
 checkout credentials and receive no production secrets. The checked-out code is
