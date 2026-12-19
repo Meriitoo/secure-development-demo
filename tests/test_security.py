@@ -87,3 +87,15 @@ def test_export_neutralises_spreadsheet_formulas(service, note):
     service.database.execute('INSERT INTO invoices VALUES (?, ?, ?)', (303, 1, note))
     rows = exported_rows(service, 1)
     assert rows[-1][2] == "'" + note
+
+
+def test_export_can_be_sorted_by_note(service):
+    service.database.execute('INSERT INTO invoices VALUES (?, ?, ?)', (104, 1, 'Advance payment'))
+    rows = exported_rows_sorted(service, 1, 'note')
+    assert [row[2] for row in rows[1:]] == ['Advance payment', 'Invoice for customer Alice']
+
+
+def exported_rows_sorted(service, actor_id, sort_by):
+    import csv
+    import io
+    return list(csv.reader(io.StringIO(service.export_invoices_csv(actor_id, sort_by=sort_by))))

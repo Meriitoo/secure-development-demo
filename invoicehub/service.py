@@ -39,11 +39,11 @@ class InvoiceService:
             return None
         return {'id': row[0], 'owner_id': row[1], 'note': row[2]}
 
-    def export_invoices_csv(self, actor_id):
+    def export_invoices_csv(self, actor_id, sort_by='id'):
         """Return a CSV export that contains only the actor's own invoices."""
         require_actor(actor_id)
         rows = self.database.execute(
-            'SELECT id, owner_id, note FROM invoices WHERE owner_id = ? ORDER BY id',
+            f'SELECT id, owner_id, note FROM invoices WHERE owner_id = ? ORDER BY {sort_by}',
             (actor_id,),
         ).fetchall()
         output = io.StringIO()
