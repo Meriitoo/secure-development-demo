@@ -56,3 +56,46 @@ def test_image_markup_is_escaped_as_customer_text():
     rendered = render_invoice_note('<img src=x onerror="alert(1)">')
     assert '<img' not in rendered
     assert '&lt;img' in rendered
+
+
+def exported_rows(service, actor_id):
+    import csv
+    import io
+    return list(csv.reader(io.StringIO(service.export_invoices_csv(actor_id))))
+
+
+def test_export_contains_only_the_actors_invoices(service):
+    rows = exported_rows(service, 1)
+    assert rows[0] == ['id', 'owner_id', 'note']
+    assert [row[1] for row in rows[1:]] == ['1']
+    assert 'Bob' not in service.export_invoices_csv(1)
+
+
+def test_export_for_other_customer_excludes_alice(service):
+    rows = exported_rows(service, 2)
+    assert [row[0] for row in rows[1:]] == ['202']
+
+
+@pytest.mark.parametrize('actor_id', [None, 0, -1, True, '1 OR 1=1'])
+def test_export_rejects_invalid_actor(service, actor_id):
+    with pytest.raises(ValueError):
+        service.export_invoices_csv(actor_id)
+
+
+@pytest.mark.parametrize('note', ['=HYPERLINK("http://example.invalid")', '+1+1', '-2+3', '@SUM(1,1)'])
+def test_export_neutralises_spreadsheet_formulas(service, note):
+    service.database.execute('INSERT INTO invoices VALUES (?, ?, ?)', (303, 1, note))
+    rows = exported_rows(service, 1)
+    assert rows[-1][2] == "'" + note
+
+
+def test_export_can_be_sorted_by_note(service):
+    service.database.execute('INSERT INTO invoices VALUES (?, ?, ?)', (104, 1, 'Advance payment'))
+    rows = exported_rows_sorted(service, 1, 'note')
+    assert [row[2] for row in rows[1:]] == ['Advance payment', 'Invoice for customer Alice']
+
+
+def exported_rows_sorted(service, actor_id, sort_by):
+    import csv
+    import io
+    return list(csv.reader(io.StringIO(service.export_invoices_csv(actor_id, sort_by=sort_by))))
