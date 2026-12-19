@@ -56,3 +56,22 @@ def test_image_markup_is_escaped_as_customer_text():
     rendered = render_invoice_note('<img src=x onerror="alert(1)">')
     assert '<img' not in rendered
     assert '&lt;img' in rendered
+
+
+def test_recipient_can_read_shared_invoice(service):
+    service.share_invoice(1, 101, 2)
+    assert service.read_shared_invoice(2, 101)['id'] == 101
+
+
+def test_non_recipient_cannot_read_shared_invoice(service):
+    service.share_invoice(1, 101, 2)
+    assert service.read_shared_invoice(3, 101) is None
+
+
+def test_unshared_invoice_is_not_readable_as_shared(service):
+    assert service.read_shared_invoice(2, 101) is None
+
+
+def test_only_owner_can_share_invoice(service):
+    with pytest.raises(PermissionError):
+        service.share_invoice(2, 101, 3)
