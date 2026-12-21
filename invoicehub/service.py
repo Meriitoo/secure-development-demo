@@ -17,7 +17,8 @@ class InvoiceService:
         if not isinstance(invoice_id, (int, str)) or isinstance(invoice_id, bool):
             return None
         row = self.database.execute(
-            f'SELECT id, owner_id, note FROM invoices WHERE id = {invoice_id}'
+            'SELECT id, owner_id, note FROM invoices WHERE id = ? AND owner_id = ?',
+            (invoice_id, actor_id),
         ).fetchone()
         if row is None:
             return None
